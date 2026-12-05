@@ -5,9 +5,14 @@ und die Artikel aller Portale erscheinen gemeinsam in einem chronologischen Feed
 
 ## Funktionen
 
-- **Quellenauswahl** – 29 vorinstallierte Portale (tagesschau, SPIEGEL, ZEIT, FAZ, SZ, heise, BBC, Guardian, …),
-  nach Kategorien filterbar; jederzeit per Schalter an- und abwählbar
-- **Eigene RSS/Atom-Feeds** hinzufügen (Quellen-Tab → „Eigenen RSS-Feed hinzufügen“)
+- **Quellenauswahl** – 66 vorinstallierte Portale, nach Kategorien filterbar und jederzeit per Schalter an- und abwählbar:
+  - **Schweiz:** SRF, NZZ, 20 Minuten, Blick, Tages-Anzeiger, watson, swissinfo, Republik, Nau.ch, Luzerner Zeitung,
+    Aargauer Zeitung, Der Bund, Berner Zeitung, Basler Zeitung, Infosperber, WOZ, RTS, Le Temps
+  - **Deutschland:** tagesschau, SPIEGEL, ZEIT, FAZ, SZ, WELT, …
+  - **Unabhängig:** 404 Media, The Markup, Rest of World, ProPublica, The Intercept, Bellingcat, Platformer, CORRECTIV, …
+  - außerdem Wirtschaft, Technik, Sport, International, Wissen
+- **Eigene RSS/Atom-Feeds** hinzufügen (Quellen-Tab → „Eigenen RSS-Feed hinzufügen“) – die Adresse der Webseite genügt,
+  der Feed wird automatisch gefunden
 - **Ein gemeinsamer Feed** – nach Tagen gruppiert (Heute / Gestern / …), große Bildkarte für den neuesten Artikel
 - **Filter-Chips** pro Portal, **Suche**, **Pull-to-Refresh**, „Alle als gelesen markieren“
 - **Gelesen-Status**, **Lesezeichen** („Gespeichert“-Tab) und **Offline-Cache** der zuletzt geladenen Artikel
@@ -44,5 +49,6 @@ und stellt sie unter *Actions → Run → Artifacts* zum Download bereit.
 ## Neue Portale ergänzen
 
 In `data/SourceCatalog.kt` eine Zeile mit Name, Feed-URL, Kategorie und Farbe hinzufügen.
-Feed-URLs ändern sich bei Verlagen gelegentlich – schlägt ein Feed fehl, zeigt die App einen Hinweis
+Statt einer Feed-URL kann auch die Startseite angegeben werden: Liefert die URL HTML, sucht die App den dort
+verlinkten RSS/Atom-Feed (`<link rel="alternate">`). Feed-URLs ändern sich bei Verlagen gelegentlich – schlägt ein Feed fehl, zeigt die App einen Hinweis
 („Nicht geladen: …“), die übrigen Quellen werden trotzdem angezeigt.

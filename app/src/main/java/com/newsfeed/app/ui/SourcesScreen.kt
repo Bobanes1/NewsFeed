@@ -289,7 +289,7 @@ private fun AddFeedDialog(
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it; error = null },
-                    label = { Text("Feed-URL") },
+                    label = { Text("Feed- oder Webseiten-URL") },
                     placeholder = { Text("https://beispiel.de/rss.xml") },
                     singleLine = true,
                     isError = error != null,
