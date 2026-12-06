@@ -1,6 +1,5 @@
 package com.newsfeed.app.data
 
-import android.content.Context
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -24,9 +23,9 @@ data class FetchResult(
     val failed: List<String>,
 )
 
-class NewsRepository(context: Context) {
+class NewsRepository(dataDir: File) {
 
-    private val cacheFile = File(context.filesDir, "articles_cache.json")
+    private val cacheFile = File(dataDir, "articles_cache.json")
 
     /** Per Autodiscovery gefundene Feed-URLs (Original-URL -> Feed-URL). */
     private val discovered = ConcurrentHashMap<String, String>()
@@ -91,13 +90,13 @@ class NewsRepository(context: Context) {
     private fun parse(bytes: ByteArray, source: Source): List<Article> =
         FeedParser.parse(ByteArrayInputStream(bytes), source)
 
-    private fun looksLikeHtml(bytes: ByteArray): Boolean {
+    internal fun looksLikeHtml(bytes: ByteArray): Boolean {
         val head = String(bytes, 0, minOf(bytes.size, 2048), Charsets.ISO_8859_1).lowercase()
         val isFeed = "<rss" in head || "<feed" in head || "<rdf:rdf" in head
         return !isFeed && ("<html" in head || "<!doctype html" in head)
     }
 
-    private fun findFeedLink(html: String, base: HttpUrl): String? {
+    internal fun findFeedLink(html: String, base: HttpUrl): String? {
         val candidates = LINK_TAG.findAll(html).map { it.value }.filter { tag ->
             val t = tag.lowercase()
             "alternate" in t && ("application/rss+xml" in t || "application/atom+xml" in t)
@@ -125,7 +124,10 @@ class NewsRepository(context: Context) {
     }
 
     suspend fun saveCache(articles: List<Article>) = withContext(Dispatchers.IO) {
-        runCatching { cacheFile.writeText(articles.toJsonString()) }
+        runCatching {
+            cacheFile.parentFile?.mkdirs()
+            cacheFile.writeText(articles.toJsonString())
+        }
         Unit
     }
 

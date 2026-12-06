@@ -1,9 +1,5 @@
 package com.newsfeed.app.ui
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,7 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.newsfeed.app.data.Article
 import com.newsfeed.app.data.Source
 import java.time.Instant
@@ -59,26 +55,6 @@ fun timeAgo(millis: Long, now: Long = System.currentTimeMillis()): String {
         else -> DateTimeFormatter.ofPattern("d. MMM", Locale.GERMAN)
             .format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))
     }
-}
-
-fun openInBrowser(context: Context, url: String) {
-    val uri = Uri.parse(url)
-    try {
-        CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, uri)
-    } catch (e: Exception) {
-        runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
-    }
-}
-
-fun shareArticle(context: Context, article: Article) {
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, article.title)
-        putExtra(Intent.EXTRA_TEXT, "${article.title}\n${article.link}")
-    }
-    context.startActivity(Intent.createChooser(send, "Artikel teilen").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 // ---- Bausteine ------------------------------------------------------------------------------

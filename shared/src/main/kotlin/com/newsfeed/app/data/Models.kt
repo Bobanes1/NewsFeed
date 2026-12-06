@@ -74,6 +74,7 @@ data class Article(
     }
 }
 
+@JvmName("articlesToJson")
 fun List<Article>.toJsonString(): String {
     val arr = JSONArray()
     forEach { arr.put(it.toJson()) }
@@ -88,6 +89,7 @@ fun parseArticles(json: String?): List<Article> {
     }.getOrDefault(emptyList())
 }
 
+@JvmName("sourcesToJson")
 fun List<Source>.toJsonString(): String {
     val arr = JSONArray()
     forEach { arr.put(it.toJson()) }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DoneAll
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -131,6 +132,9 @@ fun FeedScreen(
                     actions = {
                         IconButton(onClick = { vm.setSearching(true) }) {
                             Icon(Icons.Rounded.Search, contentDescription = "Suchen")
+                        }
+                        IconButton(onClick = { vm.refresh() }, enabled = !state.isRefreshing) {
+                            Icon(Icons.Rounded.Refresh, contentDescription = "Aktualisieren")
                         }
                         IconButton(onClick = vm::markAllRead) {
                             Icon(Icons.Rounded.DoneAll, contentDescription = "Alle als gelesen markieren")

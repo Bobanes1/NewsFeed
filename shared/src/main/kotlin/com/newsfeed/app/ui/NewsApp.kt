@@ -1,6 +1,5 @@
 package com.newsfeed.app.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,9 +48,9 @@ fun NewsApp(state: UiState, vm: NewsViewModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.FEED) }
     val feedListState = rememberLazyListState()
 
-    BackHandler(enabled = state.openArticle != null) { vm.closeArticle() }
-    BackHandler(enabled = state.openArticle == null && state.searching) { vm.setSearching(false) }
-    BackHandler(enabled = state.openArticle == null && !state.searching && tab != Tab.FEED) { tab = Tab.FEED }
+    PlatformBackHandler(enabled = state.openArticle != null) { vm.closeArticle() }
+    PlatformBackHandler(enabled = state.openArticle == null && state.searching) { vm.setSearching(false) }
+    PlatformBackHandler(enabled = state.openArticle == null && !state.searching && tab != Tab.FEED) { tab = Tab.FEED }
 
     Box(Modifier.fillMaxSize()) {
         Scaffold(

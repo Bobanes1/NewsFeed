@@ -1,20 +1,22 @@
 package com.newsfeed.app
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
 import com.newsfeed.app.data.Article
 import com.newsfeed.app.data.NewsRepository
 import com.newsfeed.app.data.Prefs
 import com.newsfeed.app.data.Source
 import com.newsfeed.app.data.SourceCatalog
 import com.newsfeed.app.data.ThemeMode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.io.File
 
 data class UiState(
     val onboardingDone: Boolean = false,
@@ -48,10 +50,15 @@ data class UiState(
     }
 }
 
-class NewsViewModel(app: Application) : AndroidViewModel(app) {
+/**
+ * Zustand und Logik der App, plattformunabhängig.
+ * Android hält die Instanz in einem `ViewModel`, der Desktop direkt in `main()`.
+ */
+class NewsViewModel(dataDir: File) {
 
-    private val prefs = Prefs(app)
-    private val repo = NewsRepository(app)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val prefs = Prefs(dataDir)
+    private val repo = NewsRepository(dataDir)
 
     private val _state = MutableStateFlow(
         UiState(
@@ -66,7 +73,7 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     init {
-        viewModelScope.launch {
+        scope.launch {
             val cached = repo.loadCache()
             _state.update { it.copy(articles = cached) }
             if (_state.value.onboardingDone) refresh()
@@ -78,7 +85,7 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
     fun refresh(only: List<Source>? = null) {
         val targets = only ?: _state.value.selectedSources
         if (targets.isEmpty()) return
-        viewModelScope.launch {
+        scope.launch {
             _state.update { it.copy(loadingCount = it.loadingCount + 1) }
             val result = repo.fetchAll(targets)
             _state.update {
@@ -194,6 +201,8 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
         prefs.readIds = read
         _state.update { it.copy(readIds = read) }
     }
+
+    fun dispose() = scope.cancel()
 
     fun setThemeMode(mode: ThemeMode) {
         prefs.themeMode = mode

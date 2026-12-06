@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,9 +33,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.newsfeed.app.data.Article
 import com.newsfeed.app.data.Source
 
@@ -48,7 +48,7 @@ fun ArticleScreen(
     onBookmark: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
+    val platform = LocalPlatform.current
     // Voller Text nur anzeigen, wenn er deutlich mehr bietet als die Kurzfassung.
     val body = if (article.content.length > article.summary.length + 80) article.content else article.summary
 
@@ -71,8 +71,12 @@ fun ArticleScreen(
                             tint = if (bookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         )
                     }
-                    IconButton(onClick = { shareArticle(context, article) }) {
-                        Icon(Icons.Rounded.Share, contentDescription = "Teilen")
+                    IconButton(onClick = { platform.share(article) }) {
+                        if (platform.isDesktop) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = "Link kopieren")
+                        } else {
+                            Icon(Icons.Rounded.Share, contentDescription = "Teilen")
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -80,7 +84,7 @@ fun ArticleScreen(
         },
         bottomBar = {
             Button(
-                onClick = { openInBrowser(context, article.link) },
+                onClick = { platform.openUrl(article.link) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()

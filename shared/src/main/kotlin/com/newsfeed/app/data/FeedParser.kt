@@ -1,9 +1,14 @@
 package com.newsfeed.app.data
 
-import android.text.Html
-import android.util.Xml
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+import org.jsoup.nodes.Node
+import org.jsoup.nodes.TextNode
+import org.jsoup.select.NodeTraversor
+import org.jsoup.select.NodeVisitor
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
+import org.xmlpull.v1.XmlPullParserFactory
 import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.time.Instant
@@ -29,8 +34,10 @@ object FeedParser {
     )
 
     fun parse(input: InputStream, source: Source, now: Long = System.currentTimeMillis()): List<Article> {
-        val parser = Xml.newPullParser()
-        parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
+        // Android liefert den Parser mit, auf dem Desktop kommt er aus kxml2.
+        val factory = XmlPullParserFactory.newInstance()
+        factory.isNamespaceAware = false
+        val parser = factory.newPullParser()
         parser.setInput(input, null)
 
         val result = ArrayList<Article>()
@@ -172,11 +179,37 @@ object FeedParser {
         }
     }
 
-    private fun htmlToText(html: String, collapse: Boolean): String {
+    private val BLOCK_TAGS = setOf(
+        "p", "div", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6",
+        "blockquote", "tr", "section", "article", "figure", "figcaption", "pre", "table",
+    )
+
+    /** Wandelt HTML in lesbaren Text um (plattformunabhängig mit jsoup). */
+    fun htmlToText(html: String, collapse: Boolean): String {
         if (html.isBlank()) return ""
-        var text = Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
-            .replace('￼', ' ')
-            .replace(' ', ' ')
+        val body = Jsoup.parseBodyFragment(html).body()
+        body.select("script, style, iframe, noscript").remove()
+
+        var text = if (collapse) {
+            body.text()
+        } else {
+            val sb = StringBuilder()
+            NodeTraversor.traverse(object : NodeVisitor {
+                override fun head(node: Node, depth: Int) {
+                    when {
+                        node is TextNode -> sb.append(node.text())
+                        node is Element && node.normalName() == "br" -> sb.append('\n')
+                        node is Element && node.normalName() in BLOCK_TAGS -> sb.append("\n\n")
+                    }
+                }
+
+                override fun tail(node: Node, depth: Int) {
+                    if (node is Element && node.normalName() in BLOCK_TAGS) sb.append("\n\n")
+                }
+            }, body)
+            sb.toString()
+        }
+        text = text.replace('\u00A0', ' ')
         text = if (collapse) {
             text.replace(Regex("\\s+"), " ")
         } else {
