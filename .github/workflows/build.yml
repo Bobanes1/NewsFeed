@@ -2,11 +2,17 @@ name: Build
 
 # Baut bei jedem Push Android-APK, Windows (MSI + portable ZIP) und Linux (DEB + tar.gz).
 # Wird auf GitHub ein Release veröffentlicht, werden alle Dateien automatisch angehängt.
+# An ein bestehendes Release anhängen: Actions → Build → "Run workflow" → Release-Tag eintragen.
 on:
   push:
     branches: ["**"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag eines bestehenden Releases, an das die Dateien angehängt werden (leer = nur bauen)"
+        required: false
+        default: ""
   release:
     types: [published]
 
@@ -14,7 +20,7 @@ permissions:
   contents: write
 
 env:
-  VERSION: ${{ github.event_name == 'release' && github.event.release.tag_name || 'dev' }}
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
 
 jobs:
   android:
@@ -26,6 +32,9 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Version ermitteln
+        shell: bash
+        run: echo "VERSION=v$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)" >> "$GITHUB_ENV"
       - name: APK bauen
         run: ./gradlew :app:assembleDebug --no-daemon
       - name: Umbenennen
@@ -44,6 +53,9 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Version ermitteln
+        shell: bash
+        run: echo "VERSION=v$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)" >> "$GITHUB_ENV"
       - name: Tests, DEB-Paket und portable Version bauen
         run: ./gradlew -PdesktopOnly=true :desktop:test :desktop:packageDeb :desktop:createDistributable --no-daemon
       - name: Umbenennen und packen
@@ -66,6 +78,9 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Version ermitteln
+        shell: bash
+        run: echo "VERSION=v$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)" >> "$GITHUB_ENV"
       - name: MSI-Installer und portable Version bauen
         shell: bash
         run: ./gradlew -PdesktopOnly=true :desktop:packageMsi :desktop:createDistributable --no-daemon
@@ -82,7 +97,7 @@ jobs:
             NewsFeed-*-windows-x64-portable.zip
 
   release:
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
     needs: [android, linux, windows]
     runs-on: ubuntu-latest
     steps:
@@ -93,4 +108,4 @@ jobs:
       - name: Dateien ans Release anhängen
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber --repo "${{ github.repository }}"
+        run: gh release upload "$RELEASE_TAG" dist/* --clobber --repo "${{ github.repository }}"
